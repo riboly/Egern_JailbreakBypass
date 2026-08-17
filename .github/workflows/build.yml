@@ -47,15 +47,22 @@ jobs:
       - name: Collect and inspect artifacts
         run: |
           mkdir -p artifacts
-          cp packages/*.deb artifacts/
-          dylib="$(find .theos -type f -name 'EgernJailbreakBypass.dylib' | head -n 1)"
-          test -n "$dylib"
+          deb="$(find packages -maxdepth 1 -type f -name '*.deb' -print -quit)"
+          test -n "$deb"
+          cp "$deb" artifacts/
+
+          package_root="$(mktemp -d)"
+          trap 'rm -rf "$package_root"' EXIT
+          dpkg-deb --extract "$deb" "$package_root"
+          dylib="$package_root/var/jb/Library/MobileSubstrate/DynamicLibraries/EgernJailbreakBypass.dylib"
+          test -f "$dylib"
           cp "$dylib" artifacts/EgernJailbreakBypass.dylib
+
           lipo -info artifacts/EgernJailbreakBypass.dylib
           lipo -verify_arch arm64 arm64e artifacts/EgernJailbreakBypass.dylib
           otool -L artifacts/EgernJailbreakBypass.dylib
-          dpkg-deb --info artifacts/*.deb
-          dpkg-deb --contents artifacts/*.deb
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb"
           shasum -a 256 artifacts/*
 
       - name: Upload artifacts
