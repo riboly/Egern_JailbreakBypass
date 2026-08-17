@@ -25,7 +25,6 @@ constexpr uint8_t kPacketTunnelUUID[16] = {
 };
 
 struct FunctionOffsets {
-    uintptr_t denyAttach;
     uintptr_t debuggerCheck;
     uintptr_t injectionCheck;
     uintptr_t cryptidCheck;
@@ -33,33 +32,95 @@ struct FunctionOffsets {
     uintptr_t scInfoCheck;
 };
 
-constexpr FunctionOffsets kMainOffsets = {
-    0x54E258,
+struct ImageOffsets {
+    FunctionOffsets exportedChecks;
+    uintptr_t denyAttachImpl;
+    uintptr_t debuggerCheckImpl1;
+    uintptr_t debuggerCheckImpl2;
+    uintptr_t injectionCheckImpl;
+    const uintptr_t *protectionCallbacks;
+    size_t protectionCallbackCount;
+    const uintptr_t *terminationHandlers;
+    size_t terminationHandlerCount;
+};
+
+constexpr uintptr_t kMainProtectionCallbacks[] = {
+    0x3E4F70,
+    0x3E5888,
+    0x3E61A0,
+    0x3E6E78,
+    0x3E7B50,
+    0x3E8BE4,
+    0x3E9C78,
+    0x3EA51C,
+    0x3EADC0,
+    0x3EB61C,
+    0x3EBE78,
+};
+
+constexpr uintptr_t kMainTerminationHandlers[] = {
+    0x3EC7E0,
+    0x3EC948,
+    0x3EC990,
+    0x3ECAB0,
+    0x3ECAC0,
+};
+
+constexpr ImageOffsets kMainOffsets = {
+    {
     0x54E25C,
     0x54E28C,
     0x54F830,
     0x54F8C0,
     0x54FD04,
+    },
+    0x5605D0,
+    0x5605F4,
+    0x5606A0,
+    0x5606F0,
+    kMainProtectionCallbacks,
+    sizeof(kMainProtectionCallbacks) / sizeof(kMainProtectionCallbacks[0]),
+    kMainTerminationHandlers,
+    sizeof(kMainTerminationHandlers) / sizeof(kMainTerminationHandlers[0]),
 };
 
-constexpr FunctionOffsets kPacketTunnelOffsets = {
-    0x029D08,
+constexpr uintptr_t kPacketTunnelProtectionCallbacks[] = {
+    0x02085C,
+    0x021000,
+    0x0217A4,
+    0x02233C,
+    0x022ED4,
+    0x023620,
+    0x023D6C,
+    0x02448C,
+};
+
+constexpr uintptr_t kPacketTunnelTerminationHandlers[] = {
+    0x029890,
+    0x0298D8,
+    0x029A08,
+    0x029A18,
+};
+
+constexpr ImageOffsets kPacketTunnelOffsets = {
+    {
     0x029D0C,
     0x029D3C,
     0x02B660,
     0x02B6F0,
     0x02BB34,
+    },
+    0x03CC94,
+    0x03CCB8,
+    0x03CD64,
+    0x03CDB4,
+    kPacketTunnelProtectionCallbacks,
+    sizeof(kPacketTunnelProtectionCallbacks) /
+        sizeof(kPacketTunnelProtectionCallbacks[0]),
+    kPacketTunnelTerminationHandlers,
+    sizeof(kPacketTunnelTerminationHandlers) /
+        sizeof(kPacketTunnelTerminationHandlers[0]),
 };
-
-using CheckFunction = bool (*)(void);
-using DenyAttachFunction = void (*)(void);
-
-CheckFunction gOriginalDebuggerCheck = nullptr;
-CheckFunction gOriginalInjectionCheck = nullptr;
-CheckFunction gOriginalCryptidCheck = nullptr;
-CheckFunction gOriginalSideloadCheck = nullptr;
-CheckFunction gOriginalScInfoCheck = nullptr;
-DenyAttachFunction gOriginalDenyAttach = nullptr;
 
 bool ReturnClean(void) {
     return false;
@@ -107,21 +168,36 @@ bool HasExpectedIdentity(const struct mach_header_64 *header,
            memcmp(actualUUID, expectedUUID, sizeof(actualUUID)) == 0;
 }
 
-void HookCheck(uintptr_t imageBase, uintptr_t offset, CheckFunction *original) {
+void HookCheck(uintptr_t imageBase, uintptr_t offset) {
     MSHookFunction(reinterpret_cast<void *>(imageBase + offset),
                    reinterpret_cast<void *>(&ReturnClean),
-                   reinterpret_cast<void **>(original));
+                   nullptr);
 }
 
-void InstallHooks(uintptr_t imageBase, const FunctionOffsets &offsets) {
-    MSHookFunction(reinterpret_cast<void *>(imageBase + offsets.denyAttach),
+void HookVoid(uintptr_t imageBase, uintptr_t offset) {
+    MSHookFunction(reinterpret_cast<void *>(imageBase + offset),
                    reinterpret_cast<void *>(&IgnoreDenyAttach),
-                   reinterpret_cast<void **>(&gOriginalDenyAttach));
-    HookCheck(imageBase, offsets.debuggerCheck, &gOriginalDebuggerCheck);
-    HookCheck(imageBase, offsets.injectionCheck, &gOriginalInjectionCheck);
-    HookCheck(imageBase, offsets.cryptidCheck, &gOriginalCryptidCheck);
-    HookCheck(imageBase, offsets.sideloadCheck, &gOriginalSideloadCheck);
-    HookCheck(imageBase, offsets.scInfoCheck, &gOriginalScInfoCheck);
+                   nullptr);
+}
+
+void InstallHooks(uintptr_t imageBase, const ImageOffsets &offsets) {
+    HookCheck(imageBase, offsets.exportedChecks.debuggerCheck);
+    HookCheck(imageBase, offsets.exportedChecks.injectionCheck);
+    HookCheck(imageBase, offsets.exportedChecks.cryptidCheck);
+    HookCheck(imageBase, offsets.exportedChecks.sideloadCheck);
+    HookCheck(imageBase, offsets.exportedChecks.scInfoCheck);
+
+    HookVoid(imageBase, offsets.denyAttachImpl);
+    HookCheck(imageBase, offsets.debuggerCheckImpl1);
+    HookCheck(imageBase, offsets.debuggerCheckImpl2);
+    HookCheck(imageBase, offsets.injectionCheckImpl);
+
+    for (size_t index = 0; index < offsets.protectionCallbackCount; ++index) {
+        HookVoid(imageBase, offsets.protectionCallbacks[index]);
+    }
+    for (size_t index = 0; index < offsets.terminationHandlerCount; ++index) {
+        HookVoid(imageBase, offsets.terminationHandlers[index]);
+    }
 }
 
 } // namespace

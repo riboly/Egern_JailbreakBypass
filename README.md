@@ -29,10 +29,12 @@ The tweak replaces the following Egern checks with clean results:
 - sideload validation
 - `SC_Info` validation
 - `PT_DENY_ATTACH`
+- direct internal call sites that bypass the exported check wrappers
+- randomized delayed protection callbacks
+- the protection response handlers, fatal traps, and bounds trap
 
-Use Choicy's custom tweak configuration to allow this tweak while disabling
-unrelated tweaks for both Egern and its Packet Tunnel extension. A global
-"disable tweak injection" rule also blocks this bypass from loading.
+The package filters injection to Egern and its Packet Tunnel extension and does
+not require Choicy.
 
 ## Compatibility
 
@@ -45,4 +47,3 @@ Supported binaries:
 
 These identifiers were recovered from a decrypted Egern `2.20.0 (783)` IPA.
 The UUIDs remain unchanged in the corresponding App Store installation.
-
