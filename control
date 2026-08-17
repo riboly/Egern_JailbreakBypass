@@ -1,0 +1,10 @@
+Package: com.riboly.egernjailbreakbypass
+Name: Egern Jailbreak Bypass
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Version-gated jailbreak, debugger, sideload, and injection check bypass for Egern 2.20.0 (783).
+Maintainer: riboly
+Author: riboly
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate
+
