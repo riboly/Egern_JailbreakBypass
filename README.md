@@ -49,3 +49,10 @@ Supported binaries:
 
 These identifiers were recovered from a decrypted Egern `2.20.0 (783)` IPA.
 The UUIDs remain unchanged in the corresponding App Store installation.
+
+## Reusable skill
+
+The repository also includes `skills/ios-jailbreak-bypass-builder`, a reusable
+Codex skill for analyzing other decrypted iOS apps and building version-gated
+Dopamine rootless bypass tweaks. Chinese usage instructions are available in
+`docs/IOS_JAILBREAK_BYPASS_SKILL_USAGE.zh-CN.md`.
