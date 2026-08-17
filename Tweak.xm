@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import <crt_externs.h>
 #import <mach-o/dyld.h>
 #import <mach-o/loader.h>
 #import <substrate.h>
