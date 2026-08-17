@@ -220,7 +220,7 @@ void InstallHooks(uintptr_t imageBase, const ImageOffsets &offsets) {
         }
 
         const auto *header = reinterpret_cast<const struct mach_header_64 *>(
-            _dyld_get_image_header(0));
+            _NSGetMachExecuteHeader());
         const uintptr_t imageBase = reinterpret_cast<uintptr_t>(header);
 
         NSString *mainBundleID = [NSString stringWithUTF8String:kMainBundleID];

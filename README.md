@@ -7,6 +7,8 @@ Rootless Theos tweak for Egern `2.20.0 (783)`. The package targets:
 
 The implementation is gated by the app version, build number, and Mach-O UUID.
 Unknown Egern builds are left untouched instead of applying stale offsets.
+The executable UUID is read from `_NSGetMachExecuteHeader()` so injected images
+cannot change which Mach-O is treated as the app executable.
 
 ## Build
 
