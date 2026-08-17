@@ -59,7 +59,7 @@ jobs:
           cp "$dylib" artifacts/EgernJailbreakBypass.dylib
 
           lipo -info artifacts/EgernJailbreakBypass.dylib
-          lipo -verify_arch arm64 arm64e artifacts/EgernJailbreakBypass.dylib
+          lipo artifacts/EgernJailbreakBypass.dylib -verify_arch arm64 arm64e
           otool -L artifacts/EgernJailbreakBypass.dylib
           dpkg-deb --info "$deb"
           dpkg-deb --contents "$deb"
